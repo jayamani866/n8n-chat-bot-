@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Brook AI — Desktop & Mobile</title>
+  
+
+  <style>
+    /* Reset + base */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html,body { height: 100%; }
+    body {
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, "Helvetica Neue", Arial;
+      background: radial-gradient(circle at center, #000a1f, #000316);
+      color: #e6f7ff;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* Layout */
+    .app { display: flex; width: 100%; height: 100%; }
+
+    /* Sidebar */
+    .sidebar {
+      width: 260px;
+      min-width: 200px;
+      background: linear-gradient(180deg, #001a33, #000c1f);
+      border-right: 1px solid rgba(0,96,160,0.15);
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.26s ease, opacity 0.26s ease;
+      z-index: 20;
+    }
+    .sidebar.hidden { transform: translateX(-110%); opacity: 0; pointer-events: none; }
+
+    /* Logo smaller as requested */
+    .logo { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; align-self: center; filter: drop-shadow(0 6px 18px rgba(0,191,255,0.12)); }
+    .sidebar .title { text-align: center; color: #bfefff; font-weight: 700; margin-top: 6px; font-size: 14px; }
+
+    .sidebar-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .sidebar-btn {
+      display: flex; gap: 10px; align-items: center; width: 100%; padding: 10px 12px; border-radius: 10px;
+      background: rgba(135,206,235,0.06); border: 1px solid rgba(0,191,255,0.12); color: #d9f6ff; cursor: pointer;
+      text-align: left; font-size: 15px; transition: transform .12s ease, background .12s ease, color .12s ease;
+    }
+    .sidebar-btn:hover { transform: translateX(6px); background: #00bfff; color: #001f3f; }
+
+    .recent-chats { margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(0,191,255,0.04); }
+    .recent-chats h4 { color: #aee9ff; font-size: 13px; margin-bottom: 8px; }
+    #chat-list { list-style: none; display: flex; flex-direction: column; gap: 8px; overflow:auto; max-height: calc(100vh - 300px); padding-right: 6px; }
+    #chat-list li { display: flex; justify-content: space-between; align-items: center; background: #07102a; padding: 8px 10px; border-radius: 10px; font-size: 14px; color: #d6efff; }
+    #chat-list li:hover { background: #102b57; cursor: pointer; }
+
+    /* Main area */
+    .main {
+      flex: 1; display: flex; flex-direction: column; align-items: center; position: relative; padding: 28px;
+      background: radial-gradient(circle at top left, #001233, #00091f); overflow: hidden;
+    }
+
+    .header {
+      position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 20px; font-weight: 700;
+      color: #87ceeb; text-shadow: 0 0 8px rgba(0,191,255,0.12); white-space: nowrap; z-index: 10;
+    }
+
+    .top-controls {
+      position: absolute; top: 18px; right: 18px; display: flex; gap: 10px; align-items: center; z-index: 30;
+    }
+    .icon-btn {
+      background: transparent; border: 1px solid rgba(135,206,235,0.07); padding: 5px 7px; border-radius: 10px;
+      cursor: pointer; color: #bfefff; font-size: 18px;
+    }
+    .icon-btn:active { transform: scale(0.98); }
+
+    .menu-options {
+      position: absolute; top: 52px; right: 18px; background: rgba(2,18,34,0.95); border: 1px solid rgba(0,191,255,0.12);
+      border-radius: 10px; display: none; flex-direction: column; min-width: 180px; overflow: hidden; z-index: 40;
+      box-shadow: 0 10px 28px rgba(0,0,0,.45); animation: fadeInDropdown .14s ease;
+    }
+    .menu-options.show { display: flex; }
+    .menu-options button { background: none; border: none; color: #bfefff; padding: 10px 14px; text-align: left; cursor: pointer; width: 100%; }
+    .menu-options button:hover { background: #00bfff; color: #012033; }
+
+    .center-container {
+      width: 100%; max-width: 780px; display: flex; flex-direction: column; align-items: center; gap: 18px; margin-top: 46px;
+    }
+
+    #helper-text { color: #bfefff; font-size: 18px; text-shadow: 0 0 6px rgba(0,191,255,0.06); }
+
+    .search-box {
+      display: flex; align-items: center; background: rgba(0,40,90,0.55); border-radius: 50px; padding: 10px 14px; width: 100%;
+      border: 1px solid rgba(0,191,255,0.12); box-shadow: 0 8px 26px rgba(0,191,255,0.08); transition: box-shadow .18s ease, transform .14s ease;
+    }
+    .search-box:focus-within { box-shadow: 0 0 22px rgba(0,191,255,0.14); transform: translateY(-2px); }
+
+    #upload-btn {
+      background: #00bfff; border: none; border-radius: 50%; width: 44px; height: 44px; cursor: pointer; font-size: 20px; color: #001f3f;
+      display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,191,255,0.12);
+    }
+    #upload-btn:hover { transform: rotate(12deg) scale(1.05); }
+
+    #file-upload { display: none; }
+
+    textarea#search-input { flex: 1; background: transparent; border: none; color: #dff8ff; font-size: 15px; outline: none; resize: none; min-height: 36px; max-height: 110px; margin: 0 12px; }
+
+    #search-btn {
+      background: #00bfff; border: none; border-radius: 50%; width: 44px; height: 44px; cursor: pointer; font-size: 20px; color: #001f3f;
+    }
+    #search-btn:hover { transform: rotate(10deg); }
+
+    /* Chat area */
+    .chat-area {
+      width: 100%; max-width: 780px; height: 420px; background: rgba(0,30,70,0.45);
+      border: 1px solid rgba(0,96,160,0.08); border-radius: 12px; padding: 14px; overflow-y: auto; display: flex;
+      flex-direction: column; gap: 10px; box-shadow: 0 12px 40px rgba(0,0,0,0.35); transition: opacity .18s ease;
+    }
+
+    .message { max-width: 75%; padding: 10px 14px; border-radius: 12px; line-height: 1.4; animation: fadeInMsg .28s ease; word-wrap: break-word; }
+    .message.user { align-self: flex-end; background: linear-gradient(135deg,#0066ff,#00ccff); color: #001f3f; box-shadow: 0 6px 18px rgba(0,110,255,0.12); }
+    .message.bot { align-self: flex-start; background: rgba(255,255,255,0.04); color: #bfefff; border: 1px solid rgba(255,255,255,0.02); }
+
+    .typing-dots { display:flex; gap:6px; align-items:center; padding:6px; }
+    .typing-dots span { width:8px; height:8px; background:#00bfff; border-radius:50%; animation: blink 1s infinite; }
+    .typing-dots span:nth-child(2){ animation-delay: .16s } .typing-dots span:nth-child(3){ animation-delay: .32s }
+
+    .popup-overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); z-index: 60; }
+    .popup-overlay.show { display: flex; }
+    .popup { background: #0e1628; color: #fff; padding: 18px 22px; border-radius: 14px; min-width: 280px; max-width: 92%; box-shadow: 0 12px 36px rgba(0,0,0,0.6); transform: translateY(12px) scale(.98); opacity: 0; animation: popupIn .26s cubic-bezier(.22,1,.36,1) forwards; }
+    .popup.hide { animation: popupOut .22s ease forwards; }
+
+    .popup h3 { margin-bottom:8px; color:#bfefff; font-size:16px; }
+    .popup p { margin-bottom:12px; color:#cfefff; font-size:14px; }
+
+    .row { display:flex; gap:8px; align-items:center; }
+    .muted { color: #9fdff4; opacity: .8; font-size:13px; }
+  /* chat reply scrolling */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      padding: 28px;
+      background: radial-gradient(circle at top left, #001233, #00091f);
+      overflow: hidden;
+    }
+
+    .center-container {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+      min-height: 0; /* 🔥 THIS IS CRUCIAL FOR FLEX SCROLL */
+      gap: 18px;
+      margin-top: 46px;
+    }
+
+    .chat-area {
+      width: 100%;
+      max-width: 780px;
+      flex: 1;
+      background: rgba(0,30,70,0.45);
+      border: 1px solid rgba(0,96,160,0.08);
+      border-radius: 12px;
+      padding: 14px;
+      overflow-y: auto; /* 🔥 Allows scroll */
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+      scroll-behavior: smooth;
+      min-height: 0; /* 🔥 Must have for flex children */
+    }
+
+    .msg-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+      justify-content: flex-end;
+    }
+    .msg-actions button {
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      color: #9fdff4;
+      font-size: 18px;
+      transition: transform 0.15s ease, color 0.15s ease;
+    }
+    .msg-actions button:hover {
+      color: #00bfff;
+      transform: scale(1.2);
+    }
+
+    /* emoijii for user msg  */
+
+    @keyframes fadeInMsg { from { opacity:0; transform: translateY(8px) } to { opacity:1; transform: translateY(0) } }
+    @keyframes blink { 0%,80%,100%{opacity:.2; transform:translateY(0)} 40%{opacity:1; transform:translateY(-4px)} }
+    @keyframes popupIn { to { transform: translateY(0) scale(1); opacity:1 } }
+    @keyframes popupOut { to { transform: translateY(-12px) scale(.96); opacity:0 } }
+    @keyframes fadeInDropdown { from { opacity:0; transform: translateY(-6px) } to { opacity:1; transform: translateY(0) } }
+
+    @media (max-width: 900px) {
+      .sidebar { position: fixed; left: 0; top: 0; height: 100%; transform: translateX(-110%); }
+      .sidebar.show { transform: translateX(0); opacity:1; }
+      .main { padding: 20px; }
+      .header { left: 16px; transform: none; top: 14px; }
+      .top-controls { right: 12px; top: 10px; }
+      .center-container { max-width: 680px; }
+      .chat-area { height: 56vh; max-height: 56vh; }
+    }
+    @media (max-width: 480px) {
+      .search-box { padding: 8px; }
+      #upload-btn, #search-btn { width:42px; height:42px; }
+      .sidebar { width: 220px; }
+      .header { font-size: 16px; left: 12px; top: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar" aria-label="Sidebar">
+      <!-- added id so JS can access it properly -->
+      <img id="logo-img" class="logo" src="/home/jm/Desktop/brook chat bot/assest/Gemini_Generated_Image_cmt1nhcmt1nhcmt1.png" alt="Brook Logo" />
+     
+      <div class="title">Brook AI</div>
+
+      <div class="sidebar-actions" role="navigation" aria-label="Primary actions">
+        <button class="sidebar-btn" data-action="new">🆕 New Chat</button>
+        <button class="sidebar-btn" data-action="search">🔍 Search Chats</button>
+        <button class="sidebar-btn" data-action="library">📚 Library</button>
+        <button class="sidebar-btn" data-action="project">🗂️ Project</button>
+      </div>
+
+      <div class="recent-chats">
+        <h4>Recent Chats</h4>
+        <ul id="chat-list"></ul>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main" role="main">
+      <div class="header">💬 Brook AI</div>
+
+      <div class="top-controls">
+        <button id="toggle-sidebar-btn" class="icon-btn" aria-label="Toggle sidebar">☰</button>
+        <button id="menu-btn" class="icon-btn" aria-haspopup="true" aria-expanded="false">⋯</button>
+
+        <div id="menu-options" class="menu-options" role="menu" aria-hidden="true">
+          <button data-action="archive">Archive</button>
+          <button data-action="report">Report</button>
+          <button data-action="share">Share</button>
+          <button data-action="delete">Delete</button>
+        </div>
+      </div>
+
+      <div class="center-container">
+        <div id="helper-text">How can I help you today? 💡</div>
+
+        <div class="search-box" role="search" aria-label="Chat search">
+          <button id="upload-btn" title="Upload file">➕</button>
+          <input id="file-upload" type="file" aria-label="Upload file" />
+          <textarea id="search-input" placeholder="Search or type..." rows="1" aria-label="Chat input"></textarea>
+          <button id="search-btn" title="Send">→</button>
+          
+        </div>
+
+        <div class="chat-area" id="chat-area" aria-live="polite"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Popup overlay -->
+  <div id="popup-overlay" class="popup-overlay" aria-hidden="true"></div>
+
+  <script>
+    /* ------- Basic refs & state ------- */
+    const logoImg = document.getElementById('logo-img');
+
+    // If logo missing / broken, give fallback style
+    if (!logoImg || !logoImg.src) {
+      // if element exists but no src, style fallback
+      if (logoImg) {
+        logoImg.style.background = 'linear-gradient(135deg,#002b4a,#004b7a)';
+        logoImg.style.display = 'block';
+        logoImg.alt = 'Brook Logo';
+      }
+    }
+
+    const sidebar = document.getElementById('sidebar');
+    const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
+    const menuBtn = document.getElementById('menu-btn');
+    const menuOptions = document.getElementById('menu-options');
+    const uploadBtn = document.getElementById('upload-btn');
+    const fileUpload = document.getElementById('file-upload');
+    const input = document.getElementById('search-input'); // single canonical input
+    const sendBtn = document.getElementById('search-btn');
+    const chatArea = document.getElementById('chat-area');
+    const helperText = document.getElementById('helper-text');
+    const popupOverlay = document.getElementById('popup-overlay');
+    const chatList = document.getElementById('chat-list');
+    
+
+    let chatHistory = {};
+    let archivedChats = {};
+    let currentTitle = null;
+
+    function el(tag, props = {}, children = []) {
+      const d = document.createElement(tag);
+      Object.entries(props).forEach(([k,v]) => {
+        if (k === 'class') d.className = v;
+        else if (k === 'html') d.innerHTML = v;
+        else d.setAttribute(k, v);
+      });
+      (Array.isArray(children) ? children : [children]).forEach(c => {
+        if (!c) return;
+        d.append(typeof c === 'string' ? document.createTextNode(c) : c);
+      });
+      return d;
+    }
+
+    /* ------- Sidebar actions ------- */
+    document.querySelectorAll('.sidebar-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleSidebar(btn.dataset.action));
+    });
+
+    function handleSidebar(action) {
+      switch (action) {
+        case 'new': startNewChat(); break;
+        case 'search': helperText.textContent = '🔍 Searching your previous chats...'; break;
+        case 'library': helperText.textContent = '📚 Library mode (demo)'; break;
+        case 'project':
+          showPopup(`
+            <h3>Create Project</h3>
+            <input id="proj-name" placeholder="Enter name" style="width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);margin:8px 0;" />
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button id="create-proj-ok" style="padding:8px 12px;border-radius:8px;">Create</button>
+              <button id="create-proj-cancel" style="padding:8px 12px;border-radius:8px;">Cancel</button>
+            </div>
+          `, 'project');
+          setTimeout(() => {
+            const ok = document.getElementById('create-proj-ok');
+            const cancel = document.getElementById('create-proj-cancel');
+            if (ok) ok.addEventListener('click', () => {
+              const name = document.getElementById('proj-name').value.trim();
+              if (!name) {
+                showPopup('<h3>⚠️ Enter Project Name</h3><p>Please type a valid name before creating.</p><div style="display:flex;justify-content:flex-end"><button onclick="closePopup()" style="padding:8px 12px;border-radius:8px;">OK</button></div>');
+                return;
+              }
+              addChatToList(`📁 ${name}`, []);
+              closePopup();
+              showPopup(`<h3>✅ Project Created!</h3><p>"${name}" created successfully.</p><div style="display:flex;justify-content:flex-end"><button onclick="closePopup()" style="padding:8px 12px;border-radius:8px;">OK</button></div>`, 'project');
+            });
+            if (cancel) cancel.addEventListener('click', closePopup);
+          }, 50);
+          break;
+      }
+    }
+
+    /* ------- Menu toggle & actions ------- */
+    menuBtn.addEventListener('click', (e) => {
+      const isShown = menuOptions.classList.toggle('show');
+      menuBtn.setAttribute('aria-expanded', isShown ? 'true' : 'false');
+      menuOptions.setAttribute('aria-hidden', !isShown);
+    });
+
+    menuOptions.addEventListener('click', async (e) => {
+      const act = e.target.dataset.action;
+      if (!act) return;
+      menuOptions.classList.remove('show');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      switch (act) {
+        case 'archive': archiveChat(); break;
+        case 'report': showReportPopup(); break;
+        case 'delete': confirmDelete(); break;
+        case 'share':
+          try {
+            const shareData = { title: 'Brook AI Chat', text: 'Check this chat UI', url: window.location.href };
+            if (navigator.share) await navigator.share(shareData);
+            else { navigator.clipboard.writeText(window.location.href); alert('🔗 Link copied to clipboard!'); }
+          } catch (err) { console.log(err); }
+          break;
+      }
+    });
+
+    /* ------- Sidebar toggle ------- */
+    toggleSidebarBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (window.innerWidth <= 900) sidebar.classList.toggle('show');
+      else sidebar.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', (e) => {
+      if (window.innerWidth <= 900) {
+        if (!sidebar.contains(e.target) && !toggleSidebarBtn.contains(e.target)) sidebar.classList.remove('show');
+      }
+      if (!menuBtn.contains(e.target) && !menuOptions.contains(e.target)) {
+        menuOptions.classList.remove('show');
+        menuBtn.setAttribute('aria-expanded', 'false');
+        menuOptions.setAttribute('aria-hidden', 'true');
+      }
+    });
+
+    /* ------- File upload ------- */
+    uploadBtn.addEventListener('click', () => fileUpload.click());
+    fileUpload.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        const fileName = e.target.files[0].name;
+        showTemporaryToast(`📁 File "${fileName}" selected!`);
+      }
+    });
+
+    function showTemporaryToast(text, ms = 1400) {
+      const t = el('div', { class: 'popup' }, [ el('div', { html: `<p style="margin:0">${text}</p>` }) ]);
+      popupOverlay.appendChild(t);
+      popupOverlay.classList.add('show');
+      popupOverlay.setAttribute('aria-hidden', 'false');
+      setTimeout(() => { t.remove(); popupOverlay.classList.remove('show'); popupOverlay.innerHTML = ''; popupOverlay.setAttribute('aria-hidden', 'true'); }, ms);
+    }
+
+    /* ------- Popups ------- */
+    function showPopup(html = '', type = '') {
+      popupOverlay.innerHTML = `<div class="popup ${type}">${html}</div>`;
+      popupOverlay.classList.add('show');
+      popupOverlay.setAttribute('aria-hidden', 'false');
+      popupOverlay.onclick = (e) => { if (e.target === popupOverlay) closePopup(); };
+      document.addEventListener('keydown', popupEscHandler);
+    }
+
+    function closePopup() {
+      const p = popupOverlay.querySelector('.popup');
+      if (p) p.classList.add('hide');
+      setTimeout(() => { popupOverlay.classList.remove('show'); popupOverlay.innerHTML = ''; popupOverlay.setAttribute('aria-hidden', 'true'); }, 260);
+      document.removeEventListener('keydown', popupEscHandler);
+    }
+
+    function popupEscHandler(e) { if (e.key === 'Escape') closePopup(); }
+
+    function showReportPopup() {
+      showPopup(`
+        <h3>Report Issue</h3>
+        <select id="report-type" style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px;">
+          <option>Spam</option><option>Bug</option><option>Slow Response</option><option>UI Issue</option>
+        </select>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button id="submit-report" style="padding:8px 12px;border-radius:8px;">Submit</button>
+          <button id="cancel-report" style="padding:8px 12px;border-radius:8px;">Cancel</button>
+        </div>
+      `);
+      setTimeout(() => {
+        const submit = document.getElementById('submit-report');
+        const cancel = document.getElementById('cancel-report');
+        if (submit) submit.addEventListener('click', () => {
+          const val = document.getElementById('report-type').value;
+          closePopup();
+          showTemporaryToast(`✅ Report submitted: ${val}`, 1200);
+        });
+        if (cancel) cancel.addEventListener('click', closePopup);
+      }, 50);
+    }
+
+    function confirmDelete() {
+      showPopup(`
+        <h3>Delete Chat?</h3>
+        <p>Are you sure you want to delete the currently open chat?</p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button id="do-delete" style="padding:8px 12px;border-radius:8px;">Yes, Delete</button>
+          <button id="cancel-delete" style="padding:8px 12px;border-radius:8px;">Cancel</button>
+        </div>
+      `);
+      setTimeout(() => {
+        const doDelete = document.getElementById('do-delete');
+        const cancel = document.getElementById('cancel-delete');
+        if (doDelete) doDelete.addEventListener('click', () => {
+          if (currentTitle) {
+            delete chatHistory[currentTitle];
+            removeChatListItem(currentTitle);
+            chatArea.innerHTML = '';
+            helperText.textContent = '✨ New chat started! How can I help you?';
+            currentTitle = null;
+          } else chatArea.innerHTML = '';
+          closePopup();
+          showTemporaryToast('🗑️ Chat deleted.', 1100);
+        });
+        if (cancel) cancel.addEventListener('click', closePopup);
+      }, 50);
+    }
+
+    function archiveChat() {
+      if (!currentTitle) return showTemporaryToast('No open chat to archive.');
+      archivedChats[currentTitle] = chatHistory[currentTitle] || [];
+      delete chatHistory[currentTitle];
+      removeChatListItem(currentTitle);
+      closePopup();
+      showTemporaryToast(`📦 "${currentTitle}" archived.`, 1200);
+      currentTitle = null;
+      chatArea.innerHTML = '';
+      helperText.textContent = '✨ New chat started! How can I help you?';
+    }
+
+    /* ------- Chat append & scrolling ------- */
+    function appendMessage(text, type = 'bot', isTyping = false) {
+      const div = document.createElement('div');
+      div.className = `message ${type}`;
+      if (isTyping) {
+        div.classList.add('typing');
+        div.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+      } else {
+        div.textContent = text;
+      }
+      chatArea.appendChild(div);
+
+      if (!currentTitle) currentTitle = 'New Chat';
+      chatHistory[currentTitle] = chatHistory[currentTitle] || [];
+      chatHistory[currentTitle].push({ text: isTyping ? '...' : text, type: type });
+
+      scrollChatToBottom();
+      return div;
+    }
+
+    function scrollChatToBottom() {
+      chatArea.scrollTop = chatArea.scrollHeight + 100;
+    }
+
+    /* ------- New chat & chat-list ------- */
+    function startNewChat() {
+      const userMsgs = chatArea.querySelectorAll('.message.user');
+      let title = 'New Chat';
+      if (userMsgs.length > 0) {
+        const first = userMsgs[0].innerText.toLowerCase();
+        if (/hi|hello|hey|how are you/.test(first)) title = 'Greeting Chat';
+        else if (/python|java|html|css|javascript|react|programming/.test(first)) title = 'Programming Chat';
+        else if (/algorithm|sort|search|binary|data structure/.test(first)) title = 'Tech Discussion';
+        else if (/health|disease|fever|medicine|doctor|symptom/.test(first)) title = 'Health Info Chat';
+      }
+      chatHistory[title] = chatHistory[title] || [];
+      addChatToList(title, chatHistory[title]);
+      chatArea.innerHTML = '';
+      helperText.textContent = '✨ New chat started! How can I help you?';
+      currentTitle = title;
+    }
+
+    function addChatToList(title, messages = []) {
+      if (chatList.querySelector(`[data-title="${cssEscape(title)}"]`)) return;
+      const li = el('li', { 'data-title': title });
+      const span = el('span', { class: 'chat-title' }, title);
+      const menuWrap = el('div', { class: 'chat-menu' });
+      const menuBtn = el('button', { class: 'menu-btn', title: 'Options' }, '⋮');
+
+      const dropdown = el('div', { class: 'menu-dropdown' });
+      dropdown.innerHTML = `
+        <button data-act="archive">📦 Archive</button>
+        <button data-act="rename">✏️ Rename</button>
+        <button data-act="share">🔗 Share</button>
+        <button data-act="move">📁 Move to Project</button>
+        <button data-act="delete">🗑️ Delete</button>
+      `;
+      menuWrap.append(menuBtn, dropdown);
+      li.append(span, menuWrap);
+      chatList.appendChild(li);
+
+      span.addEventListener('click', () => openChat(title));
+      menuBtn.addEventListener('click', (ev) => { ev.stopPropagation(); dropdown.classList.toggle('show'); });
+
+      dropdown.addEventListener('click', (ev) => {
+        const act = ev.target.dataset.act;
+        if (!act) return;
+        dropdown.classList.remove('show');
+        switch (act) {
+          case 'archive':
+            archivedChats[title] = chatHistory[title] || [];
+            delete chatHistory[title];
+            removeChatListItem(title);
+            if (currentTitle === title) { chatArea.innerHTML = ''; helperText.textContent = '✨ New chat started! How can I help you?'; currentTitle = null; }
+            showTemporaryToast(`📦 "${title}" archived.`);
+            break;
+          case 'rename':
+            const newTitle = prompt('Enter new name:', title);
+            if (newTitle) {
+              li.setAttribute('data-title', newTitle);
+              span.textContent = newTitle;
+              chatHistory[newTitle] = chatHistory[title] || [];
+              delete chatHistory[title];
+              if (currentTitle === title) currentTitle = newTitle;
+            }
+            break;
+          case 'share':
+            try {
+              const data = chatHistory[title] || [];
+              const shareText = encodeURIComponent(JSON.stringify(data));
+              const shareLink = `${window.location.origin}${window.location.pathname}?chat=${shareText}`;
+              navigator.clipboard.writeText(shareLink);
+              showTemporaryToast('🔗 Chat link copied to clipboard!');
+            } catch (err) { console.error(err); }
+            break;
+          case 'move':
+            showTemporaryToast(`📁 "${title}" moved to project (demo).`);
+            break;
+          case 'delete':
+            if (confirm(`Delete "${title}"?`)) {
+              delete chatHistory[title];
+              removeChatListItem(title);
+              if (currentTitle === title) { chatArea.innerHTML = ''; helperText.textContent = '✨ New chat started!'; currentTitle = null; }
+              showTemporaryToast(`🗑️ "${title}" deleted.`);
+            }
+            break;
+        }
+      });
+    }
+
+    function removeChatListItem(title) {
+      const node = chatList.querySelector(`[data-title="${cssEscape(title)}"]`);
+      if (node) node.remove();
+    }  
+      
+
+    function openChat(title) {
+      chatArea.innerHTML = '';
+      const messages = chatHistory[title] || archivedChats[title] || [];
+      messages.forEach(m => {
+        const div = document.createElement('div');
+        div.className = `message ${m.type}`;
+        div.textContent = m.text;
+        chatArea.appendChild(div);
+      });
+      currentTitle = title;
+      helperText.textContent = `💬 Opened chat: ${title}`;
+      scrollChatToBottom();
+    }
+
+    function cssEscape(s) { return s.replace(/["'\\]/g, '').replace(/\s/g, ' '); }
+
+    /* ------- Init demo content ------- */
+    (function initDemo() {
+      addChatToList('Chat with Brook', [{ text: '👋 Hello! Brook AI is ready.', type: 'bot' }]);
+      openChat('Chat with Brook');
+      if (!currentTitle) currentTitle = 'Chat with Brook';
+    })();
+
+    /* ------- Expose helper ------- */
+    window.closePopup = closePopup;
+
+    /* ------- Main sendMessage (single, canonical) ------- */
+    async function sendMessage() {
+      // using canonical 'input' variable defined earlier
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendMessage(text, "user");
+      input.value = "";
+      helperText.textContent = "💬 Talking with Brook AI...";
+
+      const typing = appendMessage("", "bot", true);
+
+      try {
+        console.log("📤 Sending message to n8n:", text);
+
+        // Example webhook (user's webhook) - keep same
+        const res = await fetch("http://localhost:5678/webhook/0a832c51-71d1-478a-8167-2f7acbe0d1f6", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          mode: "cors",
+          body: JSON.stringify({ "user-message": text }),
+
+        });
+
+
+        console.log("📥 Response status:", res.status);
+        
+
+        const textResponse = await res.text();
+        console.log("📦 Raw response:", textResponse);
+
+        let data;
+        try {
+          data = JSON.parse(textResponse);
+        } catch {
+          data = { reply: textResponse };
+        }
+
+        console.log("🧩 Parsed data:", data);
+
+        let replyText = "⚠️ No reply from server";
+
+      // Handle different possible response shapes
+        if (Array.isArray(data) && data.length > 0 && data[0].reply) {
+          replyText = data[0].reply; // Case 1: n8n sends [ { reply: "..." } ]
+        } else if (data.reply) {
+          replyText = data.reply; // Case 2: n8n sends { reply: "..." }
+        } else if (data.output) {
+          replyText = data.output; // Case 3: fallback if output field used
+        }
+
+        typing.remove(); // remove loading bubble
+        appendMessage(replyText, "bot");
+
+
+
+      } catch (err) {
+        console.error("❌ Fetch error:", err);
+        typing.remove();
+        appendMessage("⚠️ Error connecting to server. Please check your internet or n8n webhook.", "bot");
+      } finally {
+        input.focus();
+      }
+    }
+
+    // Wire send button and Enter key
+    sendBtn.addEventListener('click', sendMessage);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Also allow clicking chat list items etc. (these handlers already wired in code above)
+
+    // Small helper to show popup toasts from code elsewhere
+    function showTemporaryToast(text, ms = 1400) {
+      const t = el('div', { class: 'popup' }, [ el('div', { html: `<p style="margin:0">${text}</p>` }) ]);
+      popupOverlay.appendChild(t);
+      popupOverlay.classList.add('show');
+      popupOverlay.setAttribute('aria-hidden', 'false');
+      setTimeout(() => { t.remove(); popupOverlay.classList.remove('show'); popupOverlay.innerHTML = ''; popupOverlay.setAttribute('aria-hidden', 'true'); }, ms);
+    }
+
+    // Expose showTemporaryToast for other code paths
+    window.showTemporaryToast = showTemporaryToast;
+
+
+   
+  //  chat reply scrolling
+    document.addEventListener("DOMContentLoaded", () => {
+      const chatArea = document.getElementById("chat-area");
+      const searchBtn = document.getElementById("search-btn");
+      const searchInput = document.getElementById("search-input");
+
+      function scrollToBottom() {
+        // Do 2-pass scroll to make sure it reaches the bottom
+        requestAnimationFrame(() => {
+          chatArea.scrollTop = chatArea.scrollHeight;
+        });
+        setTimeout(() => {
+          chatArea.scrollTop = chatArea.scrollHeight;
+        }, 200);
+      }
+
+      function addMessage(text, sender = "user") {
+        const msg = document.createElement("div");
+        msg.classList.add("message", sender);
+        msg.textContent = text;
+
+        // add action icons below bot replies (copy/share/retry/report)
+        if (sender === "bot") {
+          const actions = document.createElement("div");
+          actions.classList.add("msg-actions");
+          actions.innerHTML = `
+            <button title="Copy">📋</button>
+            <button title="Share">🔗</button>
+            <button title="Retry">🔁</button>
+            <button title="Report">⚠️</button>
+          `;
+          msg.appendChild(actions);
+        }
+
+        chatArea.appendChild(msg);
+        scrollToBottom();
+      }
+
+      searchBtn.addEventListener("click", async () => {
+        const text = searchInput.value.trim();
+        if (!text) return;
+
+        addMessage(text, "user");
+        searchInput.value = "";
+
+        // Simulate bot thinking
+        const typing = document.createElement("div");
+        typing.classList.add("typing-dots");
+        typing.innerHTML = "<span></span><span></span><span></span>";
+        chatArea.appendChild(typing);
+        scrollToBottom();
+
+        setTimeout(() => {
+          typing.remove();
+          addMessage("Got it da macha! Here's your reply ✨", "bot");
+        }, 1000);
+      });
+
+      searchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          searchBtn.click();
+        }
+      });
+    });
+      
+  
+  </script>
+</body>
+</html>
+
+
+
+<style>
+
+
+  .chat-container {
+    width: 60%;
+    background-color: #1c2541;
+    border-radius: 15px;
+    padding: 20px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.4);
+    overflow-y: auto;
+    max-height: 75vh;
+  }
+
+  .message {
+    margin: 10px 0;
+    padding: 10px 15px;
+    border-radius: 10px;
+    max-width: 85%;
+    line-height: 1.5;
+    white-space: pre-wrap;
+  }
+
+  .user {
+    background-color: #3a506b;
+    align-self: flex-end;
+    text-align: right;
+  }
+
+  .bot {
+    background-color: #1b1f3a;
+    align-self: flex-start;
+  }
+
+  .code-block {
+    background-color: #0b132b;
+    border-radius: 10px;
+    margin-top: 10px;
+    font-family: monospace;
+    overflow-x: auto;
+  }
+
+  .code-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: #1c2541;
+    padding: 5px 10px;
+    border-radius: 10px 10px 0 0;
+    font-size: 12px;
+    color: #00aaff;
+  }
+
+  .copy-btn {
+    cursor: pointer;
+    font-size: 14px;
+  }
+
+  pre {
+    margin: 0;
+    padding: 10px;
+    color: #00ff99;
+  }
+
+  .input-box {
+    margin-top: 20px;
+    display: flex;
+    width: 60%;
+  }
+
+  textarea {
+    flex: 1;
+    border: none;
+    border-radius: 10px;
+    padding: 10px;
+    resize: none;
+    height: 50px;
+  }
+
+  button {
+    margin-left: 10px;
+    border: none;
+    border-radius: 10px;
+    background-color: #00aaff;
+    color: #fff;
+    padding: 10px 15px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: #0088cc;
+  }
+</style>
+
+<script>
+function sendMessage() {
+  const input = document.getElementById('userInput');
+  const chatContainer = document.getElementById('chatContainer');
+  const userMsg = input.value.trim();
+  if (userMsg === '') return;
+
+  // User message bubble
+  const userDiv = document.createElement('div');
+  userDiv.classList.add('message', 'user');
+  userDiv.textContent = userMsg;
+  chatContainer.appendChild(userDiv);
+
+  // Simulate bot reply
+  let botReply = '';
+  if (userMsg.toLowerCase().includes('python')) {
+    botReply = "```python\ndef check(num):\n    if num % 2 == 0:\n        print('Even')\n    else:\n        print('Odd')\n```";
+  } else {
+    botReply = "Ask me any Python code snippet, macha 🔥";
+  }
+
+  // Bot message
+  const botDiv = document.createElement('div');
+  botDiv.classList.add('message', 'bot');
+
+  // Detect code snippet
+  if (botReply.startsWith("```")) {
+    const language = botReply.match(/```(\w+)/)?.[1] || "code";
+    const code = botReply.replace(/```.*\n?/, '').replace(/```$/, '');
+
+    const codeBlock = document.createElement('div');
+    codeBlock.classList.add('code-block');
+
+    codeBlock.innerHTML = `
+      <div class="code-header">
+        <span>${language.toUpperCase()} CODE</span>
+        <span class="copy-btn">📋</span>
+      </div>
+      <pre>${code}</pre>
+    `;
+
+    const copyBtn = codeBlock.querySelector('.copy-btn');
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(code);
+      copyBtn.textContent = "✅ Copied!";
+      setTimeout(() => (copyBtn.textContent = "📋"), 1500);
+    });
+
+    botDiv.appendChild(codeBlock);
+  } else {
+    botDiv.textContent = botReply;
+  }
+
+  chatContainer.appendChild(botDiv);
+  input.value = '';
+  chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+</script>
+
